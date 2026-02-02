@@ -1,0 +1,256 @@
+package com.codereviewer.service;
+
+import java.util.Scanner;
+
+public class DebuggerService {
+    private Scanner scanner;
+    
+    public DebuggerService() {
+        this.scanner = new Scanner(System.in);
+    }
+    
+    public void analyzeCode() {
+        System.out.println("=== Code Debugger Analysis ===");
+        System.out.println("Enter code to debug (type 'END' on a new line to finish):");
+        
+        StringBuilder codeBuilder = new StringBuilder();
+        String line;
+        while (!(line = scanner.nextLine()).equals("END")) {
+            codeBuilder.append(line).append("\n");
+        }
+        
+        String code = codeBuilder.toString();
+        
+        System.out.println("\n=== Debugging Results ===");
+        checkForIssues(code);
+        suggestImprovements(code);
+        checkPerformance(code);
+        suggestBestPractices(code);
+    }
+    
+    private void checkForIssues(String code) {
+        System.out.println("1. Syntax & Structure Analysis:");
+        
+        if (code.contains("if (")) {
+            System.out.println("   ✓ If statements detected");
+        }
+        
+        if (code.contains("for (") || code.contains("while (")) {
+            System.out.println("   ✓ Loops detected");
+        }
+        
+        if (code.contains("while (true)") && !code.contains("break;")) {
+            System.out.println("   ⚠ Potential infinite loop detected");
+        }
+        
+        // Check for missing semicolons in Java
+        if (code.contains("public class") || code.contains("System.out.println")) {
+            String[] lines = code.split("\n");
+            for (int i = 0; i < lines.length; i++) {
+                String trimmed = lines[i].trim();
+                if (!trimmed.isEmpty() && 
+                    !trimmed.startsWith("//") &&
+                    !trimmed.startsWith("/*") &&
+                    !trimmed.startsWith("*") &&
+                    !trimmed.startsWith("@") &&
+                    !trimmed.endsWith("{") &&
+                    !trimmed.endsWith("}") &&
+                    !trimmed.contains("if ") &&
+                    !trimmed.contains("for ") &&
+                    !trimmed.contains("while ") &&
+                    !trimmed.endsWith(";") &&
+                    !trimmed.endsWith("{") &&
+                    !trimmed.contains("import ") &&
+                    !trimmed.contains("package ") &&
+                    !trimmed.contains("class ") &&
+                    !trimmed.contains("try ") &&
+                    !trimmed.contains("catch ") &&
+                    !trimmed.contains("finally ") &&
+                    !trimmed.contains("return ")) {
+                    System.out.println("   ⚠ Missing semicolon possible at line " + (i + 1) + ": " + trimmed);
+                }
+            }
+        }
+        
+        // Check for unclosed brackets
+        int openBraces = countOccurrences(code, "{");
+        int closeBraces = countOccurrences(code, "}");
+        if (openBraces != closeBraces) {
+            System.out.println("   ⚠ Unbalanced braces: " + openBraces + " opening vs " + closeBraces + " closing");
+        }
+        
+        // Check for unclosed parentheses
+        int openParen = countOccurrences(code, "(");
+        int closeParen = countOccurrences(code, ")");
+        if (openParen != closeParen) {
+            System.out.println("   ⚠ Unbalanced parentheses: " + openParen + " opening vs " + closeParen + " closing");
+        }
+    }
+    
+    private void suggestImprovements(String code) {
+        System.out.println("\n2. Code Quality Suggestions:");
+        
+        int lines = code.split("\n").length;
+        if (lines > 30) {
+            System.out.println("   • Method is too long (" + lines + " lines). Consider refactoring into smaller methods.");
+        }
+        
+        if (countOccurrences(code, "{") > 5) {
+            System.out.println("   • Deep nesting detected. Consider simplifying logic or using guard clauses.");
+        }
+        
+        // Check for magic numbers
+        if (code.matches(".*\\b\\d{3,}\\b.*")) {
+            System.out.println("   • Magic numbers detected. Use named constants instead of hard-coded values.");
+        }
+        
+        // Check for comments
+        if (!code.contains("//") && !code.contains("/*")) {
+            System.out.println("   • No comments found. Consider adding documentation for complex logic.");
+        }
+        
+        if (code.contains("System.out.println") && countOccurrences(code, "System.out.println") > 3) {
+            System.out.println("   • Multiple print statements. Consider using a logger for production code.");
+        }
+    }
+    
+    private void checkPerformance(String code) {
+        System.out.println("\n3. Performance Analysis:");
+        
+        if (code.contains("+=") && code.contains("String") && (code.contains("for") || code.contains("while"))) {
+            System.out.println("   ⚠ String concatenation in loops detected. Use StringBuilder for better performance.");
+            System.out.println("     Example: StringBuilder sb = new StringBuilder();");
+            System.out.println("              sb.append(\"text\");");
+        }
+        
+        if (code.contains("ArrayList") && code.contains("new ArrayList()") && !code.contains("new ArrayList<>(")) {
+            System.out.println("   • Consider specifying initial capacity for ArrayList if size is known.");
+            System.out.println("     Example: new ArrayList<>(100)");
+        }
+        
+        if (code.contains("instanceof") && code.contains("if")) {
+            System.out.println("   • Consider using polymorphism instead of instanceof checks where possible.");
+        }
+    }
+    
+    private void suggestBestPractices(String code) {
+        System.out.println("\n4. Best Practices:");
+        
+        // Security checks
+        if (code.contains("System.exit")) {
+            System.out.println("   ⚠ Avoid System.exit() in applications. Use proper shutdown hooks instead.");
+        }
+        
+        if (code.contains("Runtime.exec")) {
+            System.out.println("   ⚠ Be cautious with Runtime.exec(). Validate and sanitize all inputs.");
+        }
+        
+        if (code.contains("Thread.sleep")) {
+            System.out.println("   • Consider using ScheduledExecutorService instead of Thread.sleep() for better control.");
+        }
+        
+        if (code.contains("new Date()") || code.contains("java.util.Date")) {
+            System.out.println("   • Consider using java.time package (Java 8+) instead of java.util.Date.");
+        }
+        
+        // Exception handling
+        if (code.contains("catch (Exception e)")) {
+            System.out.println("   • Avoid catching generic Exception. Catch specific exceptions instead.");
+        }
+        
+        if (code.contains("printStackTrace()")) {
+            System.out.println("   • Avoid e.printStackTrace() in production code. Use a logger instead.");
+        }
+    }
+    
+    public void fixCommonErrors() {
+        System.out.println("=== Common Error Fixer ===");
+        System.out.print("Enter problematic code snippet: ");
+        String code = scanner.nextLine();
+        
+        System.out.println("\nOriginal Code:");
+        System.out.println(code);
+        
+        System.out.println("\n=== Suggested Fixes ===");
+        
+        boolean fixesSuggested = false;
+        
+        // String comparison
+        if (code.contains("==") && (code.contains("\"") || code.contains("String"))) {
+            System.out.println("\n1. String comparison issue:");
+            System.out.println("   ❌ Problem: Using == for String comparison");
+            System.out.println("   ✅ Fix: Use .equals() method for content comparison");
+            System.out.println("   Example: \"" + code.replace("==", ".equals(") + ")\"");
+            fixesSuggested = true;
+        }
+        
+        // Diamond operator
+        if (code.contains("new ArrayList()") || code.contains("new HashMap()") || code.contains("new HashSet()")) {
+            System.out.println("\n2. Type inference issue:");
+            System.out.println("   ❌ Problem: Not using diamond operator <>");
+            System.out.println("   ✅ Fix: Use diamond operator for type inference");
+            String fixed = code.replace("new ArrayList()", "new ArrayList<>()")
+                              .replace("new HashMap()", "new HashMap<>()")
+                              .replace("new HashSet()", "new HashSet<>()");
+            System.out.println("   Example: \"" + fixed + "\"");
+            fixesSuggested = true;
+        }
+        
+        // Try without catch/finally
+        if (code.contains("try {") && !code.contains("catch") && !code.contains("finally")) {
+            System.out.println("\n3. Exception handling issue:");
+            System.out.println("   ❌ Problem: Try block without catch or finally");
+            System.out.println("   ✅ Fix: Add proper exception handling");
+            System.out.println("   Example: \"" + code + "\n} catch (Exception e) {\n    // Handle exception\n    e.printStackTrace();\n}\"");
+            fixesSuggested = true;
+        }
+        
+        // Null check
+        if (code.contains(".equals(") && !code.contains("null") && !code.contains("if")) {
+            System.out.println("\n4. Potential NullPointerException:");
+            System.out.println("   ❌ Problem: Calling .equals() on potentially null object");
+            System.out.println("   ✅ Fix: Add null check or use Objects.equals()");
+            System.out.println("   Example: \"if (str != null && str.equals(\"value\")) { ... }\"");
+            System.out.println("   Or: \"Objects.equals(str, \"value\")\"");
+            fixesSuggested = true;
+        }
+        
+        // Division by zero
+        if (code.contains("/") && code.contains("0") && !code.contains("if")) {
+            System.out.println("\n5. Division by zero risk:");
+            System.out.println("   ❌ Problem: Potential division by zero");
+            System.out.println("   ✅ Fix: Add check for zero denominator");
+            System.out.println("   Example: \"if (denominator != 0) { result = numerator / denominator; }\"");
+            fixesSuggested = true;
+        }
+        
+        if (!fixesSuggested) {
+            System.out.println("No common errors detected in the provided code snippet.");
+            System.out.println("Try analyzing larger code segments for more comprehensive feedback.");
+        }
+    }
+    
+    public void quickDebugTips() {
+        System.out.println("=== Quick Debugging Tips ===");
+        System.out.println("1. Use System.out.println() or a debugger to trace execution flow");
+        System.out.println("2. Check for null values before method calls");
+        System.out.println("3. Validate array/collection indices before access");
+        System.out.println("4. Use try-catch blocks for exception-prone code");
+        System.out.println("5. Check loop conditions and termination criteria");
+        System.out.println("6. Verify method parameters and return values");
+        System.out.println("7. Use breakpoints in your IDE for step-by-step debugging");
+        System.out.println("8. Check for resource leaks (close files, connections, etc.)");
+        System.out.println("9. Review error messages and stack traces carefully");
+        System.out.println("10. Test with different input values including edge cases");
+    }
+    
+    private int countOccurrences(String str, String find) {
+        int count = 0;
+        int index = 0;
+        while ((index = str.indexOf(find, index)) != -1) {
+            count++;
+            index += find.length();
+        }
+        return count;
+    }
+}
